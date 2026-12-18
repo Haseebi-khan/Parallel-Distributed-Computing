@@ -185,11 +185,7 @@ int main(int argc, char* argv[])
     return ok ? 0 : 2;
 }
 
-// noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/labs1$ g++ -O2 -Wall -fopenmp -o ./bin/jacobi ./src/P7_jocabi.cpp
-// /usr/bin/ld: /usr/lib/gcc/x86_64-linux-gnu/13/../../../x86_64-linux-gnu/Scrt1.o: in function `_start':
-// (.text+0x1b): undefined reference to `main'
-// collect2: error: ld returned 1 exit status
-// noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/labs1$ g++ -O2 -Wall -fopenmp -o ./bin/jacobi ./src/P7_jocabi.cpp
+
 // noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/labs1$ ./bin/jacobi 4 37 5000 1e-6
 // n = 37, threads = 4, iterations: serial 3462, parallel 3462
 // final diff: serial 9.939494e-07, parallel 9.939494e-07; centre value 24.999709
@@ -197,6 +193,8 @@ int main(int argc, char* argv[])
 // T_serial = 0.0055 s, T_parallel = 0.0092 s, S = 0.60, E = 0.15
 // time/iteration = 0.003 ms, effective bandwidth = 8.24 GB/s
 // CSV,jacobi,4,37,3462,0.005492,0.009202,0.597,0.149
+
+
 // noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/labs1$ ./bin/jacobi 4 128 5000 1e-6
 // n = 128, threads = 4, iterations: serial 5000, parallel 5000
 // final diff: serial 2.929374e-03, parallel 2.929374e-03; centre value 16.123249
@@ -204,7 +202,8 @@ int main(int argc, char* argv[])
 // T_serial = 0.1082 s, T_parallel = 0.0390 s, S = 2.78, E = 0.69
 // time/iteration = 0.008 ms, effective bandwidth = 33.63 GB/s
 // CSV,jacobi,4,128,5000,0.108243,0.038973,2.777,0.694
-// noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/labs1$ ./bin/jacobi 4 2048 5000 1e-6
+
+
 // noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/labs1$ ./bin/jacobi 4 2048 5000 1e-6
 // n = 2048, threads = 4, iterations: serial 5000, parallel 5000
 // final diff: serial 4.839495e-03, parallel 4.839495e-03; centre value 0.000000
