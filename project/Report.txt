@@ -1,0 +1,16 @@
+Serial Program Output:
+
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ ./smog_serial 480 4  mine_M.txt && python3 compare.py ref_M_n480_M4.txt  mine_M.txt
+    rows: reference 192, yours 192; rtol 1e-09
+    prob_sum: yours 468429, reference 468429
+    RESULT: PASS
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ ./smog_serial 120 32 mine_S.txt && python3 compare.py ref_S_n120_M32.txt mine_S.txt
+    rows: reference 1536, yours 1536; rtol 1e-09
+    prob_sum: yours 212270, reference 212270
+    RESULT: PASS
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ 
+
+
+OPEN_MP Program Output:
+
+    
