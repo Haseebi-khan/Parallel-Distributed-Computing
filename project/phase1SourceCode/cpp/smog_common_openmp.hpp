@@ -9,6 +9,9 @@
 //  * A field is (n+2)*(n+2) doubles: the extra ring is the "ghost" boundary.
 //    Cell (i,j) lives at C[j*(n+2) + i]  (x is the contiguous direction).
 //  * Ghost ring: west/south/north = 40 ug/m3, east = east_inflow(h).
+
+// Openmp Parallel Code:
+
 #pragma once
 #include <cmath>
 #include <cstdio>

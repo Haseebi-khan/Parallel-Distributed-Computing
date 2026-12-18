@@ -11,6 +11,32 @@ Serial Program Output:
     noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ 
 
 
-OPEN_MP Program Output:
+OPEN_MP Program OutputS:
 
-    
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ ./smog_omp 120 32 8 mine_S.txt && python3 compare.py ref_S_n120_M32.txt mine_S.txt
+    threads=8  sim_time=0.709 s
+    rows: reference 1536, yours 0; rtol 1e-09
+    prob_sum: yours 214780, reference 212270
+    FAIL: 1536 (member, hour) rows missing, first (0, 1)
+    RESULT: FAIL
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ 
+
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ ./smog_omp 120 32 8 mine_S.txt && python3 compare.py ref_S_n120_M32.txt mine_S.txt
+    threads=8  sim_time=0.637 s
+    rows: reference 1536, yours 0; rtol 1e-09
+    prob_sum: yours 217270, reference 212270
+    FAIL: 1536 (member, hour) rows missing, first (0, 1)
+    RESULT: FAIL
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ 
+
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ ./smog_omp 120 32 8 mine_S.txt && python3 compare.py ref_S_n120_M32.txt mine_S.txt
+    threads=8  sim_time=0.598 s
+    rows: reference 1536, yours 1536; rtol 1e-09
+    prob_sum: yours 212270, reference 212270
+    RESULT: PASS
+    noneo@noneo-Precision-5530:~/A Semester/PDC/Code/pdc/project/phase1SourceCode/cpp$ 
+
+        
+
+
+
