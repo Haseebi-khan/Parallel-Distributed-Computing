@@ -1,52 +1,145 @@
-// smog_serial.cpp -- THE PART YOU MUST WRITE: serial baseline (Phase 1).
+// serial baseline
+
 // Build: g++ -O2 -std=c++17 -o smog_serial smog_serial.cpp
+
 // Run:   ./smog_serial 120 32 mine_S.txt && python3 compare.py ref_S_n120_M32.txt mine_S.txt
 //        ./smog_serial 480 4  mine_M.txt && python3 compare.py ref_M_n480_M4.txt  mine_M.txt
-//
-// What we are simulating: PM2.5 smoke concentration C on a grid, evolving by
-//   dC/dt = diffusion - wind transport (upwind) - decay + emissions
-// for an ENSEMBLE of M members (each has a different wind), 48 hours each.
+
+// 6:00 PM: The wind forecasts for the next 48 hours arrive, and you start running your program.
+// 6:00 PM – 7:00 PM (60 minutes): Your code computes the entire 48-hour smog forecast.
+// 7:00 PM – 8:00 PM (60 minutes): Left over for human review by officials.
+// 8:00 PM: Public advisory (like school closure decisions) is issued.
+
+
+#include <iostream>
+#include <vector>
+#include <cmath>
+
+using namespace std;
+
+// K = 50 m²/s
+constexpr double KDIFF = 50.0;      // eddy diffusivity, m^2/s
+constexpr double LAMBDA = 1.0e-5;    // decay rate, 1/s
+// |u|, |v| ≤ 3 m/s
+constexpr double UMAX = 3.0;
+
+// background PM2.5, ug/m^3 
+constexpr double CBG = 48.0;   // start from 40 then east border to west goes up to 150 to 200   
+// 2 days 
+constexpr int HOURS = 48;
+
+struct Grid 
+{
+    int n; // s, m , l, xl       
+    double dx, dt;  //dx->(physical width of a single cell in meters> our case 1000meter,  
+                    //dt ->(size of one simulation time step in seconds) (hour in sec / steps_per_hour)
+
+    int steps_per_hour; // dt * steps_per_hour or Step / 48 in our case
+};
+
+// Largest stable dt that splits one hour into an integer number of steps.
+Grid make_grid(int N, int S, int SH) 
+{
+    Grid g; 
+    g.n = N;
+    g.dx = S / N;
+    // Δt ≤ 0.9 / ((|u|max + |v|max)/Δx + 4K/Δx²), with |u|, |v| ≤ 3 m/s
+    // and K = 50 m²/s
+    double dtmax = 0.9 / ((2.0 * UMAX) / g.dx + 4.0 * KDIFF / (g.dx * g.dx));
+    g.steps_per_hour = SH / 48;
+    // g.steps_per_hour = (int)ceil(3600.0 / dtmax - 1e-9);
+    g.dt = 3600.0 / g.steps_per_hour;
+    return g;
+}
+
+// Uniform wind (same at every cell) for ensemble member m during hour h.
+void wind(int m, int h, double &u, double &v) {
+    double th = 0.35 * h + 0.6 * sin(0.21 * h) + 0.17 * m;
+    double sp = 1.6 + 1.2 * sin(0.13 * h + 0.5 * m);
+    u = sp * cos(th);
+    v = sp * sin(th);
+}
+
+
+
+
+
 
 
 #include "smog_common.hpp"
-#include <vector>
-#include <cstdlib>
-#include <utility>
-
-int main(int argc, char **argv) {
-    if (argc < 4) 
+int main(int argc, char **argv) 
+{
+    if (argc < 6) 
     { 
-        std::fprintf(stderr, "usage: %s n M outfile\n", argv[0]); 
+        fprintf(stderr, "usage: %s->(Executation File), n->(Grid), m->(Ensembel=>(Average of Multiple runs)), \
+            s->(Grid Space), sh->steps for hours, ExecutableFile\n", argv[0]); 
+        
         return 2; 
     }
-    const int n = std::atoi(argv[1]);        // grid size: 120 (S), 480 (M), 1200 (L), 2400 (XL)
-    const int M = std::atoi(argv[2]);        // number of ensemble members
-    std::FILE *out = std::fopen(argv[3], "w");
+
+    // grid size: 120 (S), 480 (M), 1200 (L), 2400 (XL)
+    const int n = atoi(argv[1]);        
+    
+    // number of ensemble members
+    const int M = atoi(argv[2]);        
+
+    // Grid Space Given
+    const int s = atoi(argv[3]);
+
+    // Steps for hours 48
+    const int sh = atoi(argv[4]);
+
+    // https://en.cppreference.com/cpp/io/c/fopen
+    // std::FILE* fopen( const char* filename, const char* mode );
+
+    FILE *out = fopen(argv[5], "w");
     if (!out)
     { 
-        std::perror("outfile"); return 2; 
+        perror("File opening failed"); 
+        return 2; 
     }
+    
+    const Grid g = make_grid(n, s, sh);
 
-    const Grid g = make_grid(n);             // dx, dt, steps_per_hour: DON'T recompute these
-    const int w = n + 2;
-    const std::size_t N2 = (std::size_t)w * w;
-    auto AT = [w](int i, int j) { return (std::size_t)j * w + i; };  // i = x, j = y
+    const int padded_w = n + 2;
+    const size_t N2 = (size_t)padded_w * padded_w;
 
-    std::vector<double> bufA(N2), bufB(N2), S(N2, 0.0), peak(N2);
-    std::vector<int> exceedMap(N2, 0);       // how many members' 48 h peak > 250, per cell
+    // LAMBDA Func to select 1D value in grid 
+    auto AT = [padded_w](int i, int j) { return (size_t)j * padded_w + i; };  // i = x, j = y
 
+    
+    // the reason i choose the vector data struct is cuda calculation in future 
+    vector<double> bufA(N2); // current timestep 
+    vector<double> bufB(N2); // next timestep
+    vector<double> S(N2, 0.0); // Emission sources
+    vector<double> peak(N2); // PM2.5 tracker
+
+    vector<int> exceedMap(N2, 0);       // how many members' 48 h peak > 250, per cell
+    
+    // number of ensemble 0 to M 
     for (int m = 0; m < M; m++) 
     {
-        // 1. Fresh start: everything (ghosts included) = 40; peak = 0.
-        std::fill(bufA.begin(), bufA.end(), CBG);
-        std::fill(bufB.begin(), bufB.end(), CBG);
-        std::fill(peak.begin(), peak.end(), 0.0);
-        double *C = bufA.data(), *Cn = bufB.data();   // old / new (double buffering)
+        // std::vector<int> v
+        // std::fill(v.begin(), v.end(), 8);
+        // 8 8 8 8 8 8 8 8 8
+
+        // 1. Fresh start: everything CBG = 40; peak = 0.
+        fill(bufA.begin(), bufA.end(), CBG);
+        fill(bufB.begin(), bufB.end(), CBG);
+        fill(peak.begin(), peak.end(), 0.0);
+
+        // for every ensemble fill grid and create buffer
+        double *C = bufA.data();   // old (double buffering)
+        double *Cn = bufB.data();   // new (double buffering)
 
         for (int h = 0; h < HOURS; h++) 
         {
             // 2. Per-hour setup: wind, emissions, boundary ring (BOTH buffers).
-            double u, v; wind(m, h, u, v);
+            double u, v; 
+            wind(m, h, u, v);
+
+
+            
             fill_source(S.data(), n, n, 1, g.dx, h);
             set_ghosts(C,  n, n, true, true, h);
             set_ghosts(Cn, n, n, true, true, h);
@@ -70,7 +163,7 @@ int main(int argc, char **argv) {
                         Cn[AT(i, j)] = c + g.dt * (D - Ax - Ay - LAMBDA * c + S[AT(i, j)]);
                     }
                 }
-                std::swap(C, Cn);            // new becomes old; ghosts untouched
+                swap(C, Cn);            // new becomes old; ghosts untouched
             }
 
             // 4. End-of-hour statistics, labelled h+1 (1..48).
@@ -99,7 +192,8 @@ int main(int argc, char **argv) {
         }
     }
 
-    std::fprintf(out, "# prob_sum %ld\n", prob_sum);
-    std::fclose(out);
+    fprintf(out, "# prob_sum %ld\n", prob_sum);
+    fclose(out);
+
     return 0;
 }
