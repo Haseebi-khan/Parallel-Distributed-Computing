@@ -45,43 +45,45 @@ struct Stats {
 
 // Largest stable dt that splits one hour into an integer number of steps.
 inline Grid make_grid(int n) {
-    Grid g; g.n = n; g.dx = L_DOMAIN / n;
+    Grid g; 
+    g.n = n;
+    g.dx = L_DOMAIN / n;
     double dtmax = 0.9 / ((2.0 * UMAX) / g.dx + 4.0 * KDIFF / (g.dx * g.dx));
-    g.steps_per_hour = (int)std::ceil(3600.0 / dtmax - 1e-9);
+    g.steps_per_hour = (int)ceil(3600.0 / dtmax - 1e-9);
     g.dt = 3600.0 / g.steps_per_hour;
     return g;
 }
 
 // Uniform wind (same at every cell) for ensemble member m during hour h.
 inline void wind(int m, int h, double &u, double &v) {
-    double th = 0.35 * h + 0.6 * std::sin(0.21 * h) + 0.17 * m;
-    double sp = 1.6 + 1.2 * std::sin(0.13 * h + 0.5 * m);
-    u = sp * std::cos(th);
-    v = sp * std::sin(th);
+    double th = 0.35 * h + 0.6 * sin(0.21 * h) + 0.17 * m;
+    double sp = 1.6 + 1.2 * sin(0.13 * h + 0.5 * m);
+    u = sp * cos(th);
+    v = sp * sin(th);
 }
 
 // Emission rate (ug/m^3/s) at a cell CENTRE (x,y) during hour h.
 inline double emission(double x, double y, int h) {
-    double di = 0.6 + 0.4 * std::sin(2.0 * PI * ((h % 24) - 6) / 24.0); // daily traffic cycle
-    double cx = x - 60000.0, cy = y - 60000.0, r = std::sqrt(cx * cx + cy * cy);
-    double s = 8.0e-3 * di * std::exp(-r * r / (2.0 * 12000.0 * 12000.0));       // urban area
-    s += 6.0e-2 * di * std::exp(-std::pow((r - 15000.0) / 800.0, 2));            // ring road
-    s += 4.0e-2 * di * std::exp(-std::pow((y - 60000.0) / 600.0, 2));            // E-W artery
-    s += 4.0e-2 * di * std::exp(-std::pow((x - 55000.0) / 600.0, 2));            // N-S artery
-    s += 6.0e-2 * std::exp(-((x - 85000.0) * (x - 85000.0) +
+    double di = 0.6 + 0.4 * sin(2.0 * PI * ((h % 24) - 6) / 24.0); // daily traffic cycle
+    double cx = x - 60000.0, cy = y - 60000.0, r = sqrt(cx * cx + cy * cy);
+    double s = 8.0e-3 * di * exp(-r * r / (2.0 * 12000.0 * 12000.0));       // urban area
+    s += 6.0e-2 * di * exp(-pow((r - 15000.0) / 800.0, 2));            // ring road
+    s += 4.0e-2 * di * exp(-pow((y - 60000.0) / 600.0, 2));            // E-W artery
+    s += 4.0e-2 * di * exp(-pow((x - 55000.0) / 600.0, 2));            // N-S artery
+    s += 6.0e-2 * exp(-((x - 85000.0) * (x - 85000.0) +
                              (y - 30000.0) * (y - 30000.0)) / (2.0 * 3000.0 * 3000.0)); // kilns
     return s;
 }
 
 // Smoke entering through the east edge (60..200 ug/m^3), same along the edge.
 inline double east_inflow(int h) {
-    return 60.0 + 70.0 * (1.0 + std::cos(2.0 * PI * (h - 2) / 24.0));
+    return 60.0 + 70.0 * (1.0 + cos(2.0 * PI * (h - 2) / 24.0));
 }
 
 // Relative population weight (1 in countryside, 21 at the centre).
 inline double population(double x, double y) {
     double cx = x - 60000.0, cy = y - 60000.0;
-    return 1.0 + 20.0 * std::exp(-(cx * cx + cy * cy) / (2.0 * 12000.0 * 12000.0));
+    return 1.0 + 20.0 * exp(-(cx * cx + cy * cy) / (2.0 * 12000.0 * 12000.0));
 }
 
 // District 0..8 of 1-based cell (i,j): a 3x3 split, row-major from south-west.
@@ -95,10 +97,10 @@ inline void fill_source(double *S, int n, int nloc, int j0, double dx, int h) {
     int w = n + 2;
     for (int jl = 1; jl <= nloc; jl++)
         for (int i = 1; i <= n; i++)
-            S[(std::size_t)jl * w + i] = emission((i - 0.5) * dx, (j0 + jl - 1 - 0.5) * dx, h);
+            S[(size_t)jl * w + i] = emission((i - 0.5) * dx, (j0 + jl - 1 - 0.5) * dx, h);
 }
 
-inline void stats_zero(Stats *st) { std::memset(st, 0, sizeof *st); }
+inline void stats_zero(Stats *st) { memset(st, 0, sizeof *st); }
 
 // Accumulate the hourly statistics from the end-of-hour field C.
 inline void accum_stats(const double *C, int n, int nloc, int j0, double dx, Stats *st) {
@@ -106,21 +108,21 @@ inline void accum_stats(const double *C, int n, int nloc, int j0, double dx, Sta
     for (int jl = 1; jl <= nloc; jl++) {
         int j = j0 + jl - 1;
         for (int i = 1; i <= n; i++) {
-            double c = C[(std::size_t)jl * w + i];
+            double c = C[(size_t)jl * w + i];
             int d = district(i, j, n);
             st->dsum[d] += c;
             if (c > st->dmax[d]) st->dmax[d] = c;
             st->expo += population((i - 0.5) * dx, (j - 0.5) * dx) * c;
             st->exc[0] += (c > TAU1);
             st->exc[1] += (c > TAU2);
-            st->border[0] += (std::fabs(c - TAU1) < BAND);
-            st->border[1] += (std::fabs(c - TAU2) < BAND);
+            st->border[0] += (fabs(c - TAU1) < BAND);
+            st->border[1] += (fabs(c - TAU2) < BAND);
         }
     }
 }
 
 // Turn sums into means / exposure and print ONE output line for (member m, hour label h).
-inline void write_stats(std::FILE *f, int m, int h, const Stats *st, int n, double dx) {
+inline void write_stats(FILE *f, int m, int h, const Stats *st, int n, double dx) {
     static int cached_n = -1; static double popsum = 0.0; static double cnt[NDIST];
     if (cached_n != n) {  // constants: computed once per grid size
         popsum = 0.0; cached_n = n;
@@ -130,10 +132,10 @@ inline void write_stats(std::FILE *f, int m, int h, const Stats *st, int n, doub
             cnt[district(i, j, n)] += 1.0;
         }
     }
-    std::fprintf(f, "%d %d", m, h);
-    for (int d = 0; d < NDIST; d++) std::fprintf(f, " %.12e", st->dsum[d] / cnt[d]);
-    for (int d = 0; d < NDIST; d++) std::fprintf(f, " %.12e", st->dmax[d]);
-    std::fprintf(f, " %.12e %ld %ld %ld %ld\n", st->expo / popsum, st->exc[0], st->exc[1],
+    fprintf(f, "%d %d", m, h);
+    for (int d = 0; d < NDIST; d++) fprintf(f, " %.12e", st->dsum[d] / cnt[d]);
+    for (int d = 0; d < NDIST; d++) fprintf(f, " %.12e", st->dmax[d]);
+    fprintf(f, " %.12e %ld %ld %ld %ld\n", st->expo / popsum, st->exc[0], st->exc[1],
                  st->border[0], st->border[1]);
 }
 
@@ -141,9 +143,9 @@ inline void write_stats(std::FILE *f, int m, int h, const Stats *st, int n, doub
 // Serial: nloc = n, has_south = has_north = true.
 inline void set_ghosts(double *C, int n, int nloc, bool has_south, bool has_north, int h) {
     int w = n + 2; double ce = east_inflow(h);
-    for (int jl = 0; jl <= nloc + 1; jl++) { C[(std::size_t)jl * w] = CBG; C[(std::size_t)jl * w + n + 1] = ce; }
+    for (int jl = 0; jl <= nloc + 1; jl++) { C[(size_t)jl * w] = CBG; C[(size_t)jl * w + n + 1] = ce; }
     if (has_south) for (int i = 0; i <= n + 1; i++) C[i] = CBG;
-    if (has_north) for (int i = 0; i <= n + 1; i++) C[(std::size_t)(nloc + 1) * w + i] = CBG;
+    if (has_north) for (int i = 0; i <= n + 1; i++) C[(size_t)(nloc + 1) * w + i] = CBG;
     if (has_south) C[n + 1] = ce;
-    if (has_north) C[(std::size_t)(nloc + 1) * w + n + 1] = ce;
+    if (has_north) C[(size_t)(nloc + 1) * w + n + 1] = ce;
 }
